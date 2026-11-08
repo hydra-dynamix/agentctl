@@ -98,10 +98,6 @@ enum TaskCommand {
     PrReview {
         #[arg(long)]
         requirements: Option<PathBuf>,
-        /// The operator's review scope (absolute path): replaces the default audit focus; only
-        /// findings inside it block. Take it from a trusted source, not the PR under review.
-        #[arg(long)]
-        scope: Option<PathBuf>,
         #[arg(long, default_value_t = 90)]
         confidence_threshold: u8,
         #[arg(long)]
@@ -170,7 +166,6 @@ fn main() -> Result<()> {
             command:
                 TaskCommand::PrReview {
                     requirements,
-                    scope,
                     confidence_threshold,
                     agent,
                     detach,
@@ -198,7 +193,16 @@ fn main() -> Result<()> {
                 let context =
                     agentctl::task::resolve_pull_request_for(&repository, github_token.as_deref())?;
                 let requirements = agentctl::task::read_requirements(requirements.as_deref())?;
-                let scope = agentctl::task::read_scope(scope.as_deref())?;
+                let (scope_path, scope) =
+                    agentctl::task::read_operator_scope(&repository.name_with_owner)?;
+                match &scope {
+                    Some(_) => eprintln!("agentctl: review scope {}", scope_path.display()),
+                    None => eprintln!(
+                        "agentctl: no review scope at {}; reviewing with the built-in policy",
+                        scope_path.display()
+                    ),
+                }
+                let scope = scope.map(|contents| (scope_path, contents));
                 let prompt = agentctl::task::pr_review_prompt(
                     &context,
                     requirements.as_ref(),

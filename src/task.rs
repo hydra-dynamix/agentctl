@@ -99,11 +99,30 @@ pub fn read_requirements(path: Option<&Path>) -> Result<Option<(PathBuf, String)
     read_text_file(path, "--requirements", "requirements")
 }
 
-/// Reads the operator's review scope. Unlike requirements, the scope is launch configuration:
-/// it replaces the default audit focus, so the caller must take it from a trusted source (for
-/// example the base branch, not the pull request under review).
-pub fn read_scope(path: Option<&Path>) -> Result<Option<(PathBuf, String)>> {
-    read_text_file(path, "--scope", "scope")
+/// The operator's folder for one repository, `~/.agentctl/repos/<owner>/<repo>/`. It holds
+/// per-repository launch configuration (the review scope, and `dev.toml` for `dev`), kept on
+/// the operator's machine so a pull request cannot change it.
+pub fn operator_repository_dir(name_with_owner: &str) -> Result<PathBuf> {
+    Ok(crate::platform::home_dir()?
+        .join(crate::config::CONFIG_DIR)
+        .join(REPOSITORIES_DIR)
+        .join(name_with_owner))
+}
+
+pub const REPOSITORIES_DIR: &str = "repos";
+pub const REVIEW_SCOPE_FILE: &str = "review-scope.md";
+
+/// The review scope file for a repository and its contents, if the operator wrote one.
+/// The scope replaces the default audit focus. A missing file means the repository has no
+/// scope; an unreadable one is an error.
+pub fn read_operator_scope(name_with_owner: &str) -> Result<(PathBuf, Option<String>)> {
+    let path = operator_repository_dir(name_with_owner)?.join(REVIEW_SCOPE_FILE);
+    if !path.exists() {
+        return Ok((path, None));
+    }
+    let contents = read_text_file(Some(&path), "the review scope", "review scope")?
+        .map(|(_, contents)| contents);
+    Ok((path, contents))
 }
 
 fn read_text_file(
@@ -288,13 +307,9 @@ mod tests {
     }
 
     #[test]
-    fn scope_path_must_be_absolute() {
-        let error = read_scope(Some(Path::new("scope.md"))).unwrap_err();
-        assert!(
-            error
-                .to_string()
-                .contains("--scope must be an absolute path")
-        );
+    fn the_scope_lives_in_the_operator_repository_folder() {
+        let dir = operator_repository_dir("owner/repo").unwrap();
+        assert!(dir.ends_with(".agentctl/repos/owner/repo"));
     }
 
     #[test]

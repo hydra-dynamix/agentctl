@@ -78,12 +78,15 @@ agentctl task pr-review \
 The requirements file is optional, must be an absolute path to a readable UTF-8
 regular file, and is embedded in the review prompt.
 
-`--scope /absolute/path/to/scope.md` (optional) sets what the reviewer is
-responsible for. It replaces the default audit focus (correctness, regressions,
+The review scope sets what the reviewer is responsible for. It lives on the
+operator's machine, in `~/.agentctl/repos/<owner>/<repo>/review-scope.md`, where
+`<owner>/<repo>` comes from the repository's `origin`; a pull request cannot
+change it. It replaces the default audit focus (correctness, regressions,
 security, tests, documentation, and a complete PR description): only findings
 inside the scope block, and anything outside it may be raised as a non-blocking
-comment. The scope is launch configuration, so take it from a trusted source,
-such as the base branch, never from the pull request under review. The confidence threshold
+comment. The task prints which scope file it used; when the file is absent it
+says so and reviews with the built-in policy. The same folder holds `dev.toml`,
+the repository's `dev` configuration. The confidence threshold
 defaults to 90 and can be changed with `--confidence-threshold <0-100>`.
 
 The task resolves the repository and associated PR through `git` and `gh`, then
