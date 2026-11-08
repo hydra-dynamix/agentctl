@@ -98,6 +98,10 @@ enum TaskCommand {
     PrReview {
         #[arg(long)]
         requirements: Option<PathBuf>,
+        /// The operator's review scope (absolute path): replaces the default audit focus; only
+        /// findings inside it block. Take it from a trusted source, not the PR under review.
+        #[arg(long)]
+        scope: Option<PathBuf>,
         #[arg(long, default_value_t = 90)]
         confidence_threshold: u8,
         #[arg(long)]
@@ -166,6 +170,7 @@ fn main() -> Result<()> {
             command:
                 TaskCommand::PrReview {
                     requirements,
+                    scope,
                     confidence_threshold,
                     agent,
                     detach,
@@ -193,9 +198,11 @@ fn main() -> Result<()> {
                 let context =
                     agentctl::task::resolve_pull_request_for(&repository, github_token.as_deref())?;
                 let requirements = agentctl::task::read_requirements(requirements.as_deref())?;
+                let scope = agentctl::task::read_scope(scope.as_deref())?;
                 let prompt = agentctl::task::pr_review_prompt(
                     &context,
                     requirements.as_ref(),
+                    scope.as_ref(),
                     confidence_threshold,
                 )?;
                 let mut resolved =

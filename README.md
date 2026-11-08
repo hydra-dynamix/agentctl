@@ -76,7 +76,14 @@ agentctl task pr-review \
 ```
 
 The requirements file is optional, must be an absolute path to a readable UTF-8
-regular file, and is embedded in the review prompt. The confidence threshold
+regular file, and is embedded in the review prompt.
+
+`--scope /absolute/path/to/scope.md` (optional) sets what the reviewer is
+responsible for. It replaces the default audit focus (correctness, regressions,
+security, tests, documentation, and a complete PR description): only findings
+inside the scope block, and anything outside it may be raised as a non-blocking
+comment. The scope is launch configuration, so take it from a trusted source,
+such as the base branch, never from the pull request under review. The confidence threshold
 defaults to 90 and can be changed with `--confidence-threshold <0-100>`.
 
 The task resolves the repository and associated PR through `git` and `gh`, then

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add `--scope` to `agentctl task pr-review`: an operator-supplied review scope that replaces the default audit focus; only findings inside it block, others may be non-blocking comments.
 - Add `agentctl task pr-review`, an exact-commit GitHub PR audit with optional requirements, confidence-gated reviews, and protected merge-commit auto-merge.
 - Add machine-owned GitHub App credential commands so PR review automatically mints a current-repository installation token without per-repository secrets or persisted tokens.
 
